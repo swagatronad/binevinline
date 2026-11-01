@@ -1,0 +1,21 @@
+name: Build Kernel Driver
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v1.1
+
+      - name: Build Driver
+        run: |
+          cd kernel_driver
+          msbuild rootkit.vcxproj /p:Configuration=Release /p:Platform=x64
+          
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: rootkit-sys
+          path: kernel_driver/x64/Release/rootkit.sys
