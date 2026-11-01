@@ -8,7 +8,7 @@ jobs:
       
       - name: Install WDK
         run: |
-          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/?linkid=2243393" -OutFile "wdksetup.exe"
+          curl.exe -L -o wdksetup.exe "https://go.microsoft.com/fwlink/?linkid=2243393"
           Start-Process -FilePath ".\wdksetup.exe" -ArgumentList "/q" -Wait
 
       - name: Setup MSBuild
