@@ -3,7 +3,7 @@ Signature="$WINDOWS NT$"
 Class=System
 ClassGuid={4D36E97D-E325-11CE-BFC1-08002BE10318}
 Provider=%ProviderName%
-DriverVer=11/01/2026,1.0.0.0
+DriverVer=11/02/2026,1.0.0.0
 
 [DestinationDirs]
 DefaultDestDir = 12
@@ -31,6 +31,6 @@ ErrorControl=1
 ServiceBinary=%12%\rootkit.sys
 
 [Strings]
-ProviderName="Kai"
-DeviceName="Rootkit Driver"
-ServiceName="Rootkit"
+ProviderName="System"
+DeviceName="System Driver"
+ServiceName="SystemDriver"
