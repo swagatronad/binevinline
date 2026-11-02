@@ -1,0 +1,26 @@
+name: Build Kernel Driver
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install WDK via Chocolatey
+        run: |
+          choco install windows-sdk-10-0-22621-0 -y --no-progress
+          choco install windowsdriverkit10 -y --no-progress
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Driver
+        run: |
+          cd kernel_driver
+          msbuild rootkit.vcxproj /p:Configuration=Release /p:Platform=x64
+          
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rootkit-sys
+          path: kernel_driver/x64/Release/rootkit.sys
