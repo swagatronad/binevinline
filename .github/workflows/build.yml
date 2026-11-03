@@ -28,10 +28,10 @@ jobs:
         run: cd binevinline && cargo build --release --target x86_64-pc-windows-gnu
       - name: Prepare payload header
         run: |
-          cp binevinline/target/x86_64-pc-windows-gnu/release/binevinline.exe loader_cpp/payload.bin
+          cp binevinline/target/x86_64-pc-windows-gnu/release/binevinline.exe loader_cpp/payload
           cd loader_cpp
-          xxd -i payload.bin > payload.hpp
-          rm payload.bin
+          xxd -i payload > payload.hpp
+          rm payload
       - name: Build loader
         run: cd loader_cpp && x86_64-w64-mingw32-g++ -O2 -static -o loader.exe loader.cpp
       - name: Upload artifacts
