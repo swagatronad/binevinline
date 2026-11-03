@@ -1,0 +1,36 @@
+[Version]
+Signature="$WINDOWS NT$"
+Class=System
+ClassGuid={4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider=%ProviderName%
+DriverVer=11/01/2026,1.0.0.0
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[Manufacturer]
+%ProviderName%=Standard,NTamd64
+
+[Standard.NTamd64]
+%DeviceName%=MyDriver_Install, root\rootkit
+
+[MyDriver_Install.NT]
+CopyFiles=DriverCopyFiles
+
+[DriverCopyFiles]
+rootkit.sys,,,0x100
+
+[MyDriver_Install.NT.Services]
+AddService=rootkit,%SPSVCINST_ASSOCSERVICE%,MyDriver_Service
+
+[MyDriver_Service]
+DisplayName=%ServiceName%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%12%\rootkit.sys
+
+[Strings]
+ProviderName="Kai"
+DeviceName="Rootkit Driver"
+ServiceName="Rootkit"

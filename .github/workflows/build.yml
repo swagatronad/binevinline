@@ -1,0 +1,45 @@
+name: build
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust + Windows target
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          target: x86_64-pc-windows-gnu
+          toolchain: stable
+      - name: Install mingw-w64
+        run: sudo apt-get update && sudo apt-get install -y mingw-w64
+      - name: Configure mingw linker
+        run: |
+          mkdir -p binevinline/.cargo
+          cat > binevinline/.cargo/config.toml <<'CFG'
+          [target.x86_64-pc-windows-gnu]
+          linker = "x86_64-w64-mingw32-gcc"
+          ar = "x86_64-w64-mingw32-ar"
+          CFG
+      - name: Build implant
+        run: cd binevinline && cargo build --release --target x86_64-pc-windows-gnu
+      - name: Prepare payload header
+        run: |
+          cp binevinline/target/x86_64-pc-windows-gnu/release/binevinline.exe loader_cpp/payload.bin
+          cd loader_cpp
+          xxd -i payload.bin > payload.hpp
+          rm payload.bin
+      - name: Build loader
+        run: cd loader_cpp && x86_64-w64-mingw32-g++ -O2 -static -o loader.exe loader.cpp
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: binevinline-build
+          path: |
+            binevinline/target/x86_64-pc-windows-gnu/release/binevinline.exe
+            loader_cpp/loader.exe
+            loader_cpp/payload.hpp
+          retention-days: 30
