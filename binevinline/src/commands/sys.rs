@@ -43,9 +43,9 @@ pub fn killpid(client: &Client, args: &str) {
 pub fn screenshot(client: &Client) {
     send_message(client, "<b>Screenshot</b>\n<pre>capturing...</pre>");
     // screenshots crate grabs all displays; take first
-    let monitors = screenshots::Screenshots::new();
+    let monitors = screenshots::Screen::all().unwrap_or_default();
     for (i, monitor) in monitors.iter().enumerate() {
-        let img = monitor.capture();
+        let img = match monitor.capture() { Ok(i) => i, Err(_) => continue };
         let path = format!("C:\\Windows\\Temp\\scr_{}.png", i);
         let _ = img.save(&path);
         if Path::new(&path).exists() {
