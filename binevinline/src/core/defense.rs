@@ -169,7 +169,7 @@ fn sandbox_footprint() -> bool {
 pub fn protect_process() -> Result<(), ()> {
     unsafe {
         let mut ea: EXPLICIT_ACCESS_W = std::mem::zeroed();
-        BuildExplicitAccessWithNameW(&mut ea, w!("EVERYONE"), ACCESS_DENY_MASK, DENY_ACCESS, NO_INHERITANCE);
+        BuildExplicitAccessWithNameW(&mut ea, w!("EVERYONE"), ACCESS_DENY_MASK, DENY_ACCESS, windows::Win32::Security::ACE_FLAGS(NO_INHERITANCE));
         let mut new_dacl: *mut ACL = std::ptr::null_mut();
         if SetEntriesInAclW(Some(&[ea]), None, &mut new_dacl).is_err() { return Err(()); }
         let r = SetSecurityInfo(
@@ -229,11 +229,6 @@ pub unsafe fn unhook_ntdll() {
     // section headers come after signature(4) + file_header(20) + optional_header
     let sections = ((nt as usize) + 4 + std::mem::size_of::<FileHeader>() + size_of_opt_header) as *const SectionHeader;
 
-    let mem_dos = hooked as *const DosHeader;
-    let mem_e_lfanew = (*mem_dos).e_lfanew as usize;
-    let mem_nt = (hooked + mem_e_lfanew) as *const NtHeaders64;
-    let mem_size_of_opt = (*mem_nt).file_header.size_of_optional_header as usize;
-    let mem_sections = ((mem_nt as usize) + 4 + std::mem::size_of::<FileHeader>() + mem_size_of_opt) as *const SectionHeader;
 
     for i in 0..num_sections {
         let section = &*sections.add(i);

@@ -10,16 +10,22 @@ use std::thread;
 use std::time::Duration;
 
 fn main() {
-    // BUGFIX: mutex single-instance — prevents double-spawn
+    // mutex single-instance — CreateMutexW returns Result<HANDLE> in 0.52
     unsafe {
         use windows::Win32::System::Threading::CreateMutexW;
-        use windows::Win32::Foundation::GetLastError;
+        use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
         use windows::core::w;
         let mutex = CreateMutexW(None, true, w!("Global\\binevinline-mutex"));
-        if mutex.is_invalid() || GetLastError().0 == 183 {
-            return;  // ERROR_ALREADY_EXISTS — another instance running
+        let last_err = GetLastError();
+        match mutex {
+            Ok(h) => {
+                if last_err == ERROR_ALREADY_EXISTS {
+                    return;  // another instance already running
+                }
+                std::mem::forget(h);  // keep alive for process lifetime
+            }
+            Err(_) => return,
         }
-        std::mem::forget(mutex);  // keep alive for process lifetime
     }
 
     if !core::defense::safe_to_run() { return; }
