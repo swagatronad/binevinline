@@ -37,11 +37,11 @@ pub fn swap_mouse(client: &Client) {
 pub fn hide_desktop(client: &Client) {
     unsafe {
         let progman = FindWindowA(PCSTR(b"Progman\0".as_ptr()), PCSTR::null());
-        if !progman.0.is_null() {
+        if progman.0 != 0 {
             let defview = FindWindowExA(progman, None, PCSTR(b"SHELLDLL_DefView\0".as_ptr()), PCSTR::null());
-            if !defview.0.is_null() {
+            if defview.0 != 0 {
                 let list = FindWindowExA(defview, None, PCSTR(b"SysListView32\0".as_ptr()), PCSTR::null());
-                if !list.0.is_null() {
+                if list.0 != 0 {
                     let _ = ShowWindow(list, SW_HIDE);
                 }
             }
