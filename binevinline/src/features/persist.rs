@@ -59,7 +59,15 @@ pub fn setup_run_key() {
     unsafe {
         let mut hkey = windows::Win32::System::Registry::HKEY::default();
         if RegOpenKeyExW(HKEY_CURRENT_USER, PCWSTR(subkey_w.as_ptr()), 0, KEY_SET_VALUE, &mut hkey).is_ok() {
-            let _ = RegSetValueExW(hkey, PCWSTR(valname_w.as_ptr()), None, REG_SZ, &value_bytes);
+            // windows 0.52: 6 args (hkey, valuename, u32 reserved, type, Option<*const u8>, u32 len)
+            let _ = RegSetValueExW(
+                hkey,
+                PCWSTR(valname_w.as_ptr()),
+                0u32,
+                REG_SZ,
+                Some(value_bytes.as_ptr() as *const u8),
+                value_bytes.len() as u32,
+            );
             let _ = RegCloseKey(hkey);
         }
     }
