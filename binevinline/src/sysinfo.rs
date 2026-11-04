@@ -1,28 +1,25 @@
-
 use std::process::Command;
 use std::env;
 
-// BUGFIX #17: was 12 separate powershell launches (~6-12s startup).
-//   now one cmd /C batch that emits all values line-by-line, parsed here.
 fn collect_all() -> Vec<String> {
     let script = r#"
 @echo off
 powershell -NoProfile -Command "
- $os = Get-CimInstance Win32_OperatingSystem
- $cs = Get-CimInstance Win32_ComputerSystem
- $cpu = Get-CimInstance Win32_Processor
- $gpu = Get-CimInstance Win32_VideoController
- $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object {$_.InterfaceAlias -notmatch 'Loopback'}).IPAddress
- $pub = (Invoke-RestMethod -Uri 'https://api.ipify.org?format=json' -UseBasicParsing).ip
- $ssid = (netsh wlan show interfaces | Select-String 'SSID' | Select-Object -First 1) -replace '.*SSID\s*:\s*',''
- $geo = if($pub) { try { $r = Invoke-RestMethod -Uri \"http://ip-api.com/json/$pub\"; \"$($r.lat), $($r.lon)\" } catch { 'Unknown' } } else { 'Unknown' }
- $adm = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
- $b = Get-CimInstance Win32_Battery
- $bat = if($b) { \"$($b.EstimatedChargeRemaining)% ($($b.BatteryStatus))\" } else { 'None (Desktop)' }
+$os = Get-CimInstance Win32_OperatingSystem
+$cs = Get-CimInstance Win32_ComputerSystem
+$cpu = Get-CimInstance Win32_Processor
+$gpu = Get-CimInstance Win32_VideoController
+$ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object {$_.InterfaceAlias -notmatch 'Loopback'}).IPAddress
+$pub = (Invoke-RestMethod -Uri 'https://api.ipify.org?format=json' -UseBasicParsing).ip
+$ssid = (netsh wlan show interfaces | Select-String 'SSID' | Select-Object -First 1) -replace '.*SSID\s*:\s*',''
+$geo = if($pub) { try { $r = Invoke-RestMethod -Uri \"http://ip-api.com/json/$pub\"; \"$($r.lat), $($r.lon)\" } catch { 'Unknown' } } else { 'Unknown' }
+$adm = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$b = Get-CimInstance Win32_Battery
+$bat = if($b) { \"$($b.EstimatedChargeRemaining)% ($($b.BatteryStatus))\" } else { 'None (Desktop)' }
 Write-Output \"$($os.Caption)`n$($os.Version)`n$($os.BuildNumber)`n$($cs.Model)`n$($cpu.Name)`n$([math]::round($cs.TotalPhysicalMemory / 1GB, 2))`n$($gpu.Name)`n$ip`n$pub`n$ssid`n$geo`n$bat`n$adm\"
 "
 "#;
-    let out = Command::new("cmd.exe").args(&["/C", script]).output();
+    let out = Command::new("cmd.exe").args(["/C", script]).output();
     match out {
         Ok(o) => {
             let s = String::from_utf8_lossy(&o.stdout);

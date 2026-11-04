@@ -3,8 +3,9 @@ use crate::config;
 
 pub fn send_message(client: &Client, text: &str) {
     let url = format!("https://api.telegram.org/bot{}/sendMessage", config::bot_token());
+    let chat = config::chat_id();
     let _ = client.post(&url)
-        .form(&[("chat_id", config::chat_id().as_str()), ("text", text), ("parse_mode", "HTML")])
+        .form(&[("chat_id", chat.as_str()), ("text", text), ("parse_mode", "HTML")])
         .send();
 }
 

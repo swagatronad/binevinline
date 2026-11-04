@@ -1,12 +1,12 @@
 use std::process::Command;
 use reqwest::blocking::Client;
-use crate::telegram::{send_message, escape_html};   // BUGFIX #2
+use crate::telegram::{send_message, escape_html};
 
 pub fn cmd(client: &Client, args: &str) {
     if args.is_empty() {
         return send_message(client, "<b>Error</b>\n<pre>Usage: #c &lt;cmd&gt;</pre>");
     }
-    let out = Command::new("cmd.exe").args(&["/C", args]).output();
+    let out = Command::new("cmd.exe").args(["/C", args]).output();
     match out {
         Ok(o) => {
             let stdout = String::from_utf8_lossy(&o.stdout);
@@ -35,14 +35,13 @@ pub fn msg(client: &Client, args: &str) {
     if args.is_empty() {
         return send_message(client, "<b>Error</b>\n<pre>Usage: #m &lt;text&gt;</pre>");
     }
-    // escape single quotes for PS
     let safe = args.replace('\'', "\\'");
     let ps = format!(
         "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('{}','Alert')",
         safe
     );
     let _ = Command::new("cmd.exe")
-        .args(&["/C", "powershell", "-WindowStyle", "Hidden", "-Command", &ps])
+        .args(["/C", "powershell", "-WindowStyle", "Hidden", "-Command", &ps])
         .spawn();
     send_message(client, "<b>Status</b>\n<pre>message sent to screen</pre>");
 }
