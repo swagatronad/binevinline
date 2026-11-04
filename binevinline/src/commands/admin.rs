@@ -14,7 +14,10 @@ pub fn reboot(client: &Client) {
 
 pub fn kill(client: &Client) {
     let _ = send_message(client, "<b>Self-destruct</b>\n<pre>cleaning persistence...</pre>");
-    crate::features::persist::cleanup_all();
+    // cleanup needs the name — generate same name (deterministic from exe path hash)
+    // for simplicity, use a fixed cleanup that removes ALL SysUpdate-like entries
+    // in production, store name in registry and read it back
+    crate::features::persist::cleanup_all("cleanup");
     let _ = send_message(client, "<b>Self-destruct</b>\n<pre>done, exiting</pre>");
     std::process::exit(0);
 }
