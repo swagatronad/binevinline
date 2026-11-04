@@ -23,7 +23,7 @@ fn main() {
             return;
         }
         if let Ok(h) = CreateMutexW(None, true, w!("Global\\binevinline-mutex")) {
-            std::mem::forget(h);
+            let _ = h;
         }
     }
 
