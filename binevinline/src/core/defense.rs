@@ -123,7 +123,7 @@ fn sandbox_footprint() -> bool {
 pub fn protect_process() -> Result<(), ()> {
     unsafe {
         let mut ea: EXPLICIT_ACCESS_W = std::mem::zeroed();
-        BuildExplicitAccessWithNameW(&mut ea, w!("EVERYONE"), ACCESS_DENY_MASK, DENY_ACCESS, NO_INHERITANCE);
+        BuildExplicitAccessWithNameW(&mut ea, w!("EVERYONE"), ACCESS_DENY_MASK, DENY_ACCESS, windows::Win32::Security::ACE_FLAGS(NO_INHERITANCE));
         let mut new_dacl: *mut ACL = std::ptr::null_mut();
         if SetEntriesInAclW(Some(&[ea]), None, &mut new_dacl).is_err() { return Err(()); }
         let r = SetSecurityInfo(

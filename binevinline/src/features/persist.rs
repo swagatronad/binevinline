@@ -65,8 +65,7 @@ pub fn setup_run_key() {
                 PCWSTR(valname_w.as_ptr()),
                 0u32,
                 REG_SZ,
-                Some(value_bytes.as_ptr() as *const u8),
-                value_bytes.len() as u32,
+                Some(&value_bytes[..]),
             );
             let _ = RegCloseKey(hkey);
         }
