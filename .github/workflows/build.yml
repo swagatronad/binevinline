@@ -16,16 +16,13 @@ jobs:
           toolchain: stable
       - name: Install mingw-w64
         run: sudo apt-get update && sudo apt-get install -y mingw-w64 xxd
-      - name: Configure mingw linker + path remapping
+      - name: Configure mingw linker
         run: |
           mkdir -p binevinline/.cargo
-          cat > binevinline/.cargo/config.toml <<'CFG'
-          [target.x86_64-pc-windows-gnu]
-          linker = "x86_64-w64-mingw32-gcc"
-          ar = "x86_64-w64-mingw32-ar"
-          rustflags = ["--remap-path-prefix=/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/=crates/", "--remap-path-prefix=/home/runner/work/binevinline/binevinline/="]
-          CFG
+          printf '[target.x86_64-pc-windows-gnu]\nlinker = "x86_64-w64-mingw32-gcc"\nar = "x86_64-w64-mingw32-ar"\n' > binevinline/.cargo/config.toml
       - name: Build implant
+        env:
+          RUSTFLAGS: "--remap-path-prefix=/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/=crates/ --remap-path-prefix=/home/runner/work/binevinline/binevinline/="
         run: cd binevinline && cargo build --release --target x86_64-pc-windows-gnu
       - name: Prepare payload header
         run: |
