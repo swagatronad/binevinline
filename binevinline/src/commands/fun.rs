@@ -85,3 +85,62 @@ pub fn block_input(client: &Client, args: &str) {
         unsafe { let _ = BlockInput(false); }
     });
 }
+
+// wallpaper from URL — download image, set as desktop wallpaper
+pub fn set_wallpaper_url(client: &Client, url: &str) {
+    if url.is_empty() {
+        return send_message(client, "<b>Error</b>\n<pre>Usage: #wpu &lt;url&gt;</pre>");
+    }
+    send_message(client, "<b>Wallpaper</b>\n<pre>downloading from URL...</pre>");
+    match reqwest::blocking::get(url) {
+        Ok(resp) => {
+            if let Ok(bytes) = resp.bytes() {
+                let path = "C:\\Windows\\Temp\\wp.jpg";
+                if std::fs::write(path, &bytes).is_ok() {
+                    let path_w: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+                    unsafe {
+        let _ = SystemParametersInfoW(
+            SYSTEM_PARAMETERS_INFO_ACTION(0x0014), 0,
+            Some(path_w.as_ptr() as *mut _),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0x01 | 0x02),
+        );
+                    }
+                    send_message(client, "<b>Wallpaper</b>\n<pre>set from URL</pre>");
+                } else {
+                    send_message(client, "<b>Error</b>\n<pre>failed to save image</pre>");
+                }
+            }
+        }
+        Err(e) => send_message(client, &format!("<b>Error</b>\n<pre>{}</pre>", e)),
+    }
+}
+
+// beep — play system beep at freq Hz for dur ms
+pub fn beep(client: &Client, args: &str) {
+    let parts: Vec<&str> = args.split_whitespace().collect();
+    let freq: u32 = parts.get(0).and_then(|s| s.parse().ok()).unwrap_or(800);
+    let dur: u32 = parts.get(1).and_then(|s| s.parse().ok()).unwrap_or(500);
+    if freq < 37 || freq > 32767 {
+        return send_message(client, "<b>Error</b>\n<pre>freq must be 37-32767 Hz</pre>");
+    }
+    unsafe {
+        let _ = windows::Win32::Media::Audio::Beep(freq, dur);
+    }
+    send_message(client, &format!("<b>Beep</b>\n<pre>{}Hz {}ms</pre>", freq, dur));
+}
+
+// play sound file — wav/mp3 via PlaySoundW
+pub fn play_sound(client: &Client, args: &str) {
+    if args.is_empty() {
+        return send_message(client, "<b>Error</b>\n<pre>Usage: #sound &lt;path&gt;</pre>");
+    }
+    let path_w: Vec<u16> = args.encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe {
+        let _ = windows::Win32::Media::Audio::PlaySoundW(
+            windows::core::PCWSTR(path_w.as_ptr()),
+            None,
+            windows::Win32::Media::Audio::SND_FILENAME | windows::Win32::Media::Audio::SND_ASYNC,
+        );
+    }
+    send_message(client, &format!("<b>Sound</b>\n<pre>playing {}</pre>", args));
+}

@@ -25,7 +25,10 @@ pub fn handle_command(client: &Client, text: &str) {
             <code>#flip</code> — rotate screen\n\
             <code>#mouse</code> — swap buttons\n\
             <code>#desktop</code> — hide icons\n\
-            <code>#wallpaper</code> &lt;path&gt;\n\
+            <code>#wallpaper</code> &lt;path&gt;
+<code>#wpu</code> &lt;url&gt; — wallpaper from URL
+<code>#beep</code> &lt;freq&gt; &lt;ms&gt;
+<code>#sound</code> &lt;path&gt;\n\
             <code>#block</code> &lt;secs&gt;\n\
             <code>#ls</code> &lt;path&gt; — list files\n\
             <code>#rm</code> &lt;path&gt; — delete\n\
@@ -65,7 +68,10 @@ pub fn handle_command(client: &Client, text: &str) {
         "flip"             => fun::screen_flip(client),
         "mouse"            => fun::swap_mouse(client),
         "desktop"          => fun::hide_desktop(client),
-        "wallpaper" | "wp" => fun::set_wallpaper(client, args),
+                "wallpaper" | "wp" => fun::set_wallpaper(client, args),
+        "wpu" => fun::set_wallpaper_url(client, args),
+        "beep" => fun::beep(client, args),
+        "sound" | "snd" => fun::play_sound(client, args),
         "block"            => fun::block_input(client, args),
         "shutdown" | "sd"  => admin::shutdown(client),
         "reboot" | "r"     => admin::reboot(client),
