@@ -115,32 +115,26 @@ pub fn set_wallpaper_url(client: &Client, url: &str) {
     }
 }
 
-// beep — play system beep at freq Hz for dur ms
+// beep — PowerShell [console]::beep (reliable, no windows crate dep)
 pub fn beep(client: &Client, args: &str) {
     let parts: Vec<&str> = args.split_whitespace().collect();
     let freq: u32 = parts.get(0).and_then(|s| s.parse().ok()).unwrap_or(800);
     let dur: u32 = parts.get(1).and_then(|s| s.parse().ok()).unwrap_or(500);
-    if freq < 37 || freq > 32767 {
-        return send_message(client, "<b>Error</b>\n<pre>freq must be 37-32767 Hz</pre>");
-    }
-    unsafe {
-        let _ = windows::Win32::Media::Audio::Beep(freq, dur);
-    }
+    let ps = format!("[console]::beep({},{});", freq, dur);
+    let _ = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps])
+        .spawn();
     send_message(client, &format!("<b>Beep</b>\n<pre>{}Hz {}ms</pre>", freq, dur));
 }
 
-// play sound file — wav/mp3 via PlaySoundW
+// play sound — PowerShell Media.SoundPlayer (plays .wav files)
 pub fn play_sound(client: &Client, args: &str) {
     if args.is_empty() {
         return send_message(client, "<b>Error</b>\n<pre>Usage: #sound &lt;path&gt;</pre>");
     }
-    let path_w: Vec<u16> = args.encode_utf16().chain(std::iter::once(0)).collect();
-    unsafe {
-        let _ = windows::Win32::Media::Audio::PlaySoundW(
-            windows::core::PCWSTR(path_w.as_ptr()),
-            None,
-            windows::Win32::Media::Audio::SND_FILENAME | windows::Win32::Media::Audio::SND_ASYNC,
-        );
-    }
+    let ps = format!("(New-Object Media.SoundPlayer '{}').PlaySync();", args);
+    let _ = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps])
+        .spawn();
     send_message(client, &format!("<b>Sound</b>\n<pre>playing {}</pre>", args));
 }
