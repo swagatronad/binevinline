@@ -1,6 +1,7 @@
 use std::process::Command;
 use std::fs;
 use std::path::Path;
+use std::collections::HashMap;
 use reqwest::blocking::Client;
 use crate::telegram::{send_message, send_file, escape_html};
 use crate::config;
@@ -9,9 +10,9 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows::Win32::Foundation::CloseHandle;
 
-// NATIVE process list — no cmd/powershell, shows ALL processes
+// grouped process list — no duplicates, sorted by count
 pub fn ps(client: &Client) {
-    let mut result = String::new();
+    let mut procs: HashMap<String, Vec<u32>> = HashMap::new();
     unsafe {
         let snap = match CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
             Ok(s) => s,
@@ -31,13 +32,25 @@ pub fn ps(client: &Client) {
                 .take_while(|&&c| c != 0)
                 .map(|&c| char::from_u32(c as u32).unwrap_or('?'))
                 .collect();
-            result.push_str(&format!("{} (pid={})\n", name, pe.th32ProcessID));
-            if result.len() > 3800 { break; }
+            procs.entry(name).or_default().push(pe.th32ProcessID);
             if Process32NextW(snap, &mut pe).is_err() { break; }
         }
         let _ = CloseHandle(snap).ok();
     }
-    send_message(client, &format!("<b>Processes:</b>\n<pre>{}</pre>", escape_html(&result)));
+    // sort by count descending
+    let mut sorted: Vec<_> = procs.into_iter().collect();
+    sorted.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+    let mut result = String::new();
+    for (name, pids) in &sorted {
+        if pids.len() == 1 {
+            result.push_str(&format!("{} (pid={})\n", name, pids[0]));
+        } else {
+            let pids_str: Vec<String> = pids.iter().take(5).map(|p| p.to_string()).collect();
+            result.push_str(&format!("{} x{} [{}]\n", name, pids.len(), pids_str.join(",")));
+        }
+        if result.len() > 3800 { break; }
+    }
+    send_message(client, &format!("<b>Processes ({})</b>\n<pre>{}</pre>", sorted.len(), escape_html(&result)));
 }
 
 pub fn killpid(client: &Client, args: &str) {
@@ -122,7 +135,10 @@ pub fn upload(client: &Client, file_id: &str, file_name: &str) {
     };
     if file_path.is_empty() { return send_message(client, "<b>Error</b>\n<pre>getFile failed</pre>"); }
     let dl_url = format!("{}{}/{}", base, config::bot_token(), file_path);
-    let target = format!("C:\\Users\\Public\\{}", file_name);
+    let safe_name = Path::new(file_name).file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "uploaded.bin".into());
+    let target = format!("C:\\Users\\Public\\{}", safe_name);
     let resp = client.get(&dl_url).send();
     match resp {
         Ok(r) => {

