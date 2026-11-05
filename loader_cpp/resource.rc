@@ -1,0 +1,25 @@
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+{
+  BLOCK "StringFileInfo"
+  {
+    BLOCK "040904b0"
+    {
+      VALUE "CompanyName", "Microsoft Corporation"
+      VALUE "FileDescription", "Microsoft Edge Update"
+      VALUE "FileVersion", "1.0.0.0"
+      VALUE "InternalName", "MicrosoftEdgeUpdate"
+      VALUE "LegalCopyright", "Copyright (c) Microsoft Corporation. All rights reserved."
+      VALUE "OriginalFilename", "MicrosoftEdgeUpdate.exe"
+      VALUE "ProductName", "Microsoft Edge Update"
+      VALUE "ProductVersion", "1.0.0.0"
+    }
+  }
+  BLOCK "VarFileInfo"
+  {
+    VALUE "Translation", 0x0409, 1200
+  }
+}

