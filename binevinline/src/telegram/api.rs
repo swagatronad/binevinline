@@ -32,3 +32,7 @@ pub fn escape_html(text: &str) -> String {
 pub fn bot_token_url() -> String {
     obfstr!("https://api.telegram.org/bot").to_string()
 }
+
+pub fn bot_token_url() -> String {
+    obfstr!("https://api.telegram.org/bot").to_string()
+}
