@@ -116,14 +116,37 @@ pub fn beep(client: &Client, args: &str) {
     send_message(client, &format!("<b>Beep</b>\n<pre>{}Hz {}ms</pre>", freq, dur));
 }
 
-// FIX: sound via System.Media.SoundPlayer (correct namespace)
+// sound — plays .wav or .mp3 from local path OR URL
 pub fn play_sound(client: &Client, args: &str) {
     if args.is_empty() {
-        return send_message(client, "<b>Error</b>\n<pre>Usage: #sound &lt;path&gt;</pre>");
+        return send_message(client, "<b>Error</b>\n<pre>Usage: #sound &lt;path or URL&gt;</pre>");
     }
-    let ps = format!("$p = New-Object System.Media.SoundPlayer '{}'; $p.PlaySync();", args);
+    let local_path = if args.starts_with("http") {
+        let ext = if args.to_lowercase().ends_with(".mp3") { "mp3" } else { "wav" };
+        let path = format!("C:\\Windows\\Temp\\snd.{}", ext);
+        send_message(client, "<b>Sound</b>\n<pre>downloading...</pre>");
+        let ps_dl = format!(
+            "try {{ Invoke-WebRequest -Uri '{}' -OutFile '{}' -UseBasicParsing; Write-Output 'OK' }} catch {{ Write-Output 'FAIL' }}",
+            args.replace("'", "''"), path.replace("\\", "\\\\")
+        );
+        let result = Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_dl])
+            .output();
+        match result {
+            Ok(o) if String::from_utf8_lossy(&o.stdout).contains("OK") => path,
+            _ => { send_message(client, "<b>Error</b>\n<pre>download failed</pre>"); return; }
+        }
+    } else {
+        args.to_string()
+    };
+    let is_mp3 = local_path.to_lowercase().ends_with(".mp3");
+    let ps = if is_mp3 {
+        format!("$w = New-Object -ComObject WMPlayer.OCX.7; $w.URL = '{}'; $w.controls.play(); Start-Sleep -Seconds 10", local_path.replace("'", "''"))
+    } else {
+        format!("$p = New-Object System.Media.SoundPlayer '{}'; $p.PlaySync();", local_path.replace("'", "''"))
+    };
     let _ = Command::new("powershell")
         .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps])
         .spawn();
-    send_message(client, &format!("<b>Sound</b>\n<pre>playing {}</pre>", args));
+    send_message(client, &format!("<b>Sound</b>\n<pre>playing {}</pre>", local_path));
 }
