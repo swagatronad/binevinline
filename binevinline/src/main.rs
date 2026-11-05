@@ -8,8 +8,8 @@ mod commands;
 
 use std::thread;
 use std::time::Duration;
+use windows::core::PCWSTR;
 
-// random name generator — xorshift64, no external crate
 fn gen_name() -> String {
     use std::time::SystemTime;
     let mut state = SystemTime::now()
@@ -27,23 +27,21 @@ fn gen_name() -> String {
 }
 
 fn main() {
-    // random persistence name — unique per install, not static IOC
     let persist_name = gen_name();
 
-    // mutex — also random
+    // mutex — random name, PCWSTR from raw pointer (not w! macro)
     let mutex_name = format!("Global\\{}", gen_name());
+    let wname: Vec<u16> = mutex_name.encode_utf16().chain(std::iter::once(0)).collect();
     unsafe {
         use windows::Win32::System::Threading::{OpenMutexW, CreateMutexW, SYNCHRONIZATION_ACCESS_RIGHTS};
-        use windows::core::w;
-        let wname: Vec<u16> = mutex_name.encode_utf16().chain(std::iter::once(0)).collect();
         if OpenMutexW(
             SYNCHRONIZATION_ACCESS_RIGHTS(0x00100000),
             false,
-            w::from_utf16(wname.as_ptr()),
+            PCWSTR(wname.as_ptr()),
         ).is_ok() {
             return;
         }
-        if let Ok(h) = CreateMutexW(None, true, w::from_utf16(wname.as_ptr())) {
+        if let Ok(h) = CreateMutexW(None, true, PCWSTR(wname.as_ptr())) {
             let _ = h;
         }
     }
