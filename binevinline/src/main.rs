@@ -72,6 +72,9 @@ fn main() {
     // store name for cleanup on #kill
     let name_file = format!("{}\\pers_name", std::env::var("LOCALAPPDATA").unwrap_or_default());
     let _ = std::fs::write(&name_file, &persist_name);
+    // store name for cleanup on #kill
+    let name_file = format!("{}\\pers_name", std::env::var("LOCALAPPDATA").unwrap_or_default());
+    let _ = std::fs::write(&name_file, &persist_name);
 
     unsafe {
         use windows::Win32::System::Console::GetConsoleWindow;
