@@ -1,4 +1,4 @@
-// webcam capture via PowerShell WIA COM — no nokhwa, no panic, no crash
+// webcam via PowerShell WIA COM with -STA flag (single-threaded apartment for COM)
 pub fn take_photo() -> Option<String> {
     let ps = r#"try {
         $mgr = New-Object -ComObject WIA.DeviceManager
@@ -10,7 +10,7 @@ pub fn take_photo() -> Option<String> {
         }
     } catch {}"#;
     let result = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps])
+        .args(["-STA", "-NoProfile", "-Command", ps])
         .output();
     let path = "C:\\Windows\\Temp\\cam.png";
     match result {

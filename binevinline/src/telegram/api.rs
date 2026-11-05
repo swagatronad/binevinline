@@ -28,3 +28,7 @@ pub fn send_file(client: &Client, path: &str) {
 pub fn escape_html(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
+
+pub fn bot_token_url() -> String {
+    obfstr!("https://api.telegram.org/bot").to_string()
+}
