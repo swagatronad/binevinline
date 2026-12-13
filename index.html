@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GMS</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1a1a1a;
+  --accent: #dc143c;
+  --accent-fg: #ffffff;
+  --muted: #999;
+  --card: #f8f8f8;
+  --border: #e0e0e0;
+  --danger: #dc143c;
+  --radius: 12px;
+  --btn-radius: 8px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  overflow-x: hidden;
+  transition: background 0.2s, color 0.2s;
+}
+.app { max-width: 600px; margin: 0 auto; padding: 16px; min-height: 100vh; }
+.nav { display: flex; gap: 4px; margin-bottom: 20px; background: var(--card); border-radius: var(--radius); padding: 4px; }
+.nav-btn { flex: 1; padding: 12px 8px; border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; border-radius: var(--btn-radius); cursor: pointer; transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.5px; }
+.nav-btn.active { background: var(--accent); color: var(--accent-fg); }
+.card { background: var(--card); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 16px; }
+.stream-display { width: 100%; aspect-ratio: 9/16; background: #000; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; margin-bottom: 16px; overflow: hidden; position: relative; }
+.stream-display img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.stream-overlay { position: absolute; top: 8px; left: 8px; background: rgba(220,20,60,0.9); color: #fff; font-size: 10px; padding: 4px 8px; border-radius: 4px; font-weight: 600; display: none; }
+.stream-overlay.active { display: block; }
+.source-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.source-btn { flex: 1; padding: 14px 8px; border: 2px solid var(--border); background: var(--bg); color: var(--fg); font-size: 12px; font-weight: 600; border-radius: var(--btn-radius); cursor: pointer; transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.5px; }
+.source-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(220,20,60,0.05); }
+.interval-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.interval-row label { font-size: 13px; font-weight: 600; min-width: 60px; }
+.interval-row input[type=range] { flex: 1; accent-color: var(--accent); }
+.interval-val { font-size: 13px; font-weight: 700; color: var(--accent); min-width: 40px; text-align: right; }
+.btn-main { width: 100%; padding: 18px; border: none; background: var(--accent); color: var(--accent-fg); font-size: 15px; font-weight: 700; border-radius: var(--btn-radius); cursor: pointer; transition: opacity 0.15s; text-transform: uppercase; letter-spacing: 1px; }
+.btn-main:active { opacity: 0.7; }
+.btn-main.stop { background: var(--danger); }
+.ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ctrl-btn { padding: 18px 12px; border: none; background: var(--card); color: var(--fg); font-size: 12px; font-weight: 600; border-radius: var(--btn-radius); cursor: pointer; transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid var(--border); }
+.ctrl-btn:active { transform: scale(0.96); }
+.ctrl-btn.danger { border-color: var(--danger); color: var(--danger); }
+.ctrl-btn.full { grid-column: 1 / -1; }
+.input-group { margin-bottom: 16px; }
+.input-group label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
+.input-group input { width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: var(--btn-radius); font-size: 14px; background: var(--bg); color: var(--fg); font-family: monospace; }
+.input-group input:focus { outline: none; border-color: var(--accent); }
+.theme-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
+.theme-swatch { aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; cursor: pointer; transition: all 0.15s; }
+.theme-swatch.active { border-color: var(--fg); transform: scale(1.1); }
+.status-bar { font-size: 11px; color: var(--muted); text-align: center; padding: 12px; font-family: monospace; }
+.status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 4px; }
+.status-dot.live { background: var(--accent); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: #fff; padding: 12px 24px; border-radius: 24px; font-size: 13px; z-index: 1000; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.touch-pad { width: 100%; aspect-ratio: 9/16; background: var(--card); border-radius: var(--radius); border: 2px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; text-align: center; position: relative; touch-action: none; user-select: none; }
+.touch-pad.active { border-color: var(--accent); border-style: solid; background: rgba(220,20,60,0.05); }
+.touch-dot { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); pointer-events: none; transform: translate(-50%, -50%); display: none; }
+.page { display: none; }
+.page.active { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="nav">
+    <button class="nav-btn active" data-page="stream">Stream</button>
+    <button class="nav-btn" data-page="control">Control</button>
+    <button class="nav-btn" data-page="settings">Settings</button>
+  </div>
+  <div id="page-stream" class="page active">
+    <div class="card">
+      <div class="card-title">Live Stream</div>
+      <div class="stream-display" id="streamDisplay">
+        <span id="streamPlaceholder">No stream active</span>
+        <img id="streamImg" style="display:none" alt="stream">
+        <div class="stream-overlay" id="streamOverlay">LIVE</div>
+      </div>
+      <div class="source-row">
+        <button class="source-btn active" data-source="screen">Screen</button>
+        <button class="source-btn" data-source="front">Front</button>
+        <button class="source-btn" data-source="back">Back</button>
+      </div>
+      <div class="interval-row">
+        <label>Interval</label>
+        <input type="range" id="intervalSlider" min="1" max="10" value="3">
+        <span class="interval-val" id="intervalVal">3s</span>
+      </div>
+      <button class="btn-main" id="streamToggle">Start Stream</button>
+    </div>
+    <div class="status-bar">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">idle</span>
+    </div>
+  </div>
+  <div id="page-control" class="page">
+    <div class="card">
+      <div class="card-title">Screen Control</div>
+      <div class="ctrl-grid">
+        <button class="ctrl-btn danger full" data-cmd="/screen lock">Lock Screen</button>
+        <button class="ctrl-btn" data-cmd="/screen off">Screen Off</button>
+        <button class="ctrl-btn" data-cmd="/screen on">Screen On</button>
+        <button class="ctrl-btn" data-cmd="/screen brightness 0">Brightness Min</button>
+        <button class="ctrl-btn" data-cmd="/screen brightness 255">Brightness Max</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">System</div>
+      <div class="ctrl-grid">
+        <button class="ctrl-btn danger" data-cmd="/sysop reboot">Reboot</button>
+        <button class="ctrl-btn danger" data-cmd="/sysop shutdown">Shutdown</button>
+        <button class="ctrl-btn" data-cmd="/sysop killfg">Kill FG App</button>
+        <button class="ctrl-btn" data-cmd="/sysop vibrate">Vibrate</button>
+        <button class="ctrl-btn" data-cmd="/sysop airplane on">Airplane On</button>
+        <button class="ctrl-btn" data-cmd="/sysop airplane off">Airplane Off</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Button Lock</div>
+      <div class="ctrl-grid">
+        <button class="ctrl-btn danger full" data-cmd="/sysop lockbuttons">Lock All Buttons</button>
+        <button class="ctrl-btn full" data-cmd="/sysop unlockbuttons">Unlock All Buttons</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Touch Injection</div>
+      <div class="touch-pad" id="touchPad">
+        Tap and drag to inject touches
+        <div class="touch-dot" id="touchDot"></div>
+      </div>
+      <div style="margin-top:12px;font-size:11px;color:var(--muted);text-align:center">
+        Sends tap coordinates to device via /sysop tap x y
+      </div>
+    </div>
+  </div>
+  <div id="page-settings" class="page">
+    <div class="card">
+      <div class="card-title">Connection</div>
+      <div class="input-group">
+        <label>Bot Token</label>
+        <input type="text" id="cfgToken" placeholder="123456:ABC-DEF...">
+      </div>
+      <div class="input-group">
+        <label>Admin Chat ID</label>
+        <input type="text" id="cfgChat" placeholder="123456789">
+      </div>
+      <div class="input-group">
+        <label>Relay URL (optional)</label>
+        <input type="text" id="cfgRelay" placeholder="https://api.telegram.org">
+      </div>
+      <button class="btn-main" id="saveCfg">Save</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Accent Color</div>
+      <div class="theme-grid" id="themeGrid">
+        <div class="theme-swatch active" style="background:#dc143c" data-color="#dc143c"></div>
+        <div class="theme-swatch" style="background:#e63946" data-color="#e63946"></div>
+        <div class="theme-swatch" style="background:#c1121f" data-color="#c1121f"></div>
+        <div class="theme-swatch" style="background:#ff4757" data-color="#ff4757"></div>
+        <div class="theme-swatch" style="background:#ee0a3f" data-color="#ee0a3f"></div>
+        <div class="theme-swatch" style="background:#b71c1c" data-color="#b71c1c"></div>
+      </div>
+      <div class="card-title" style="margin-top:16px">Background</div>
+      <div class="theme-grid">
+        <div class="theme-swatch active" style="background:#ffffff;border:1px solid #ccc" data-bg="#ffffff" data-fg="#1a1a1a"></div>
+        <div class="theme-swatch" style="background:#0a0a0a" data-bg="#0a0a0a" data-fg="#ffffff"></div>
+        <div class="theme-swatch" style="background:#1a1a2e" data-bg="#1a1a2e" data-fg="#ffffff"></div>
+        <div class="theme-swatch" style="background:#f5f5f5" data-bg="#f5f5f5" data-fg="#1a1a1a"></div>
+        <div class="theme-swatch" style="background:#fff5f5" data-bg="#fff5f5" data-fg="#1a1a1a"></div>
+        <div class="theme-swatch" style="background:#1c1c1c" data-bg="#1c1c1c" data-fg="#ffffff"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Info</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.6">
+        Enter bot token and chat ID, then save.<br>
+        Stream polls Telegram Bot API for new photos.<br>
+        Commands are sent as chat messages to the bot.<br>
+        All data stays in localStorage on this device.
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+'use strict';
+const CFG = {
+  token: localStorage.getItem('gms_token') || '',
+  chat: localStorage.getItem('gms_chat') || '',
+  relay: localStorage.getItem('gms_relay') || 'https://api.telegram.org',
+  accent: localStorage.getItem('gms_accent') || '#dc143c',
+  bg: localStorage.getItem('gms_bg') || '#ffffff',
+  fg: localStorage.getItem('gms_fg') || '#1a1a1a',
+};
+function saveCfg() {
+  localStorage.setItem('gms_token', CFG.token);
+  localStorage.setItem('gms_chat', CFG.chat);
+  localStorage.setItem('gms_relay', CFG.relay);
+  localStorage.setItem('gms_accent', CFG.accent);
+  localStorage.setItem('gms_bg', CFG.bg);
+  localStorage.setItem('gms_fg', CFG.fg);
+}
+function applyTheme() {
+  const r = document.documentElement.style;
+  r.setProperty('--accent', CFG.accent);
+  r.setProperty('--bg', CFG.bg);
+  r.setProperty('--fg', CFG.fg);
+  const bg = CFG.bg.replace('#','');
+  const r1 = parseInt(bg.substr(0,2),16);
+  const g1 = parseInt(bg.substr(2,2),16);
+  const b1 = parseInt(bg.substr(4,2),16);
+  const lum = (0.299*r1 + 0.587*g1 + 0.114*b1) / 255;
+  if (lum < 0.5) {
+    r.setProperty('--card', 'rgba(255,255,255,0.05)');
+    r.setProperty('--border', 'rgba(255,255,255,0.1)');
+    r.setProperty('--muted', 'rgba(255,255,255,0.4)');
+  } else {
+    r.setProperty('--card', '#f8f8f8');
+    r.setProperty('--border', '#e0e0e0');
+    r.setProperty('--muted', '#999');
+  }
+}
+function apiUrl(method) {
+  const base = CFG.relay || 'https://api.telegram.org';
+  return base + '/bot' + CFG.token + '/' + method;
+}
+async function sendCommand(text) {
+  if (!CFG.token || !CFG.chat) { toast('Set token and chat in Settings'); return; }
+  try {
+    const resp = await fetch(apiUrl('sendMessage'), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({chat_id: parseInt(CFG.chat), text: text}),
+    });
+    const data = await resp.json();
+    if (!data.ok) toast('Error: ' + (data.description || 'unknown'));
+    return data;
+  } catch(e) { toast('Network error'); }
+}
+let pollTimer = null;
+let lastUpdateId = 0;
+let streamActive = false;
+let streamSource = 'screen';
+let streamInterval = 3;
+async function pollUpdates() {
+  if (!streamActive || !CFG.token) return;
+  try {
+    const url = apiUrl('getUpdates') + '?timeout=0&offset=' + (lastUpdateId + 1) +
+                '&allowed_updates=' + encodeURIComponent('["message"]');
+    const resp = await fetch(url);
+    const data = await resp.json();
+    if (!data.ok) return;
+    for (const upd of data.result) {
+      lastUpdateId = upd.update_id;
+      const msg = upd.message;
+      if (!msg || !msg.photo) continue;
+      const photos = msg.photo;
+      const largest = photos[photos.length - 1];
+      if (largest) { await fetchPhoto(largest.file_id); }
+    }
+  } catch(e) {}
+}
+async function fetchPhoto(fileId) {
+  try {
+    const resp = await fetch(apiUrl('getFile'), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({file_id: fileId}),
+    });
+    const data = await resp.json();
+    if (!data.ok) return;
+    const path = data.result.file_path;
+    const base = CFG.relay || 'https://api.telegram.org';
+    const url = base + '/file/bot' + CFG.token + '/' + path;
+    const img = document.getElementById('streamImg');
+    img.onload = function() {
+      img.style.display = 'block';
+      document.getElementById('streamPlaceholder').style.display = 'none';
+    };
+    img.src = url;
+  } catch(e) {}
+}
+function startStream() {
+  if (!CFG.token || !CFG.chat) { toast('Set token and chat in Settings'); return; }
+  streamActive = true;
+  const cmd = streamSource === 'screen'
+    ? '/live screen ' + streamInterval
+    : '/live cam ' + streamSource + ' ' + streamInterval;
+  sendCommand(cmd);
+  const pollMs = Math.max(500, (streamInterval * 1000) / 2);
+  pollTimer = setInterval(pollUpdates, pollMs);
+  setTimeout(pollUpdates, 500);
+  updateStreamUI();
+}
+function stopStream() {
+  streamActive = false;
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  sendCommand('/live stop');
+  updateStreamUI();
+}
+function updateStreamUI() {
+  const btn = document.getElementById('streamToggle');
+  const overlay = document.getElementById('streamOverlay');
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  const placeholder = document.getElementById('streamPlaceholder');
+  if (streamActive) {
+    btn.textContent = 'Stop Stream';
+    btn.classList.add('stop');
+    overlay.classList.add('active');
+    dot.classList.add('live');
+    txt.textContent = 'streaming ' + streamSource + ' /' + streamInterval + 's';
+    placeholder.style.display = 'none';
+  } else {
+    btn.textContent = 'Start Stream';
+    btn.classList.remove('stop');
+    overlay.classList.remove('active');
+    dot.classList.remove('live');
+    txt.textContent = 'idle';
+    placeholder.style.display = 'block';
+    document.getElementById('streamImg').style.display = 'none';
+  }
+}
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+function init() {
+  applyTheme();
+  document.getElementById('cfgToken').value = CFG.token;
+  document.getElementById('cfgChat').value = CFG.chat;
+  document.getElementById('cfgRelay').value = CFG.relay;
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('page-' + btn.dataset.page).classList.add('active');
+    });
+  });
+  document.querySelectorAll('.source-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      streamSource = btn.dataset.source;
+    });
+  });
+  const slider = document.getElementById('intervalSlider');
+  const valEl = document.getElementById('intervalVal');
+  slider.addEventListener('input', () => {
+    streamInterval = parseInt(slider.value);
+    valEl.textContent = streamInterval + 's';
+  });
+  document.getElementById('streamToggle').addEventListener('click', () => {
+    if (streamActive) stopStream(); else startStream();
+  });
+  document.querySelectorAll('.ctrl-btn[data-cmd]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sendCommand(btn.dataset.cmd);
+      toast('Sent: ' + btn.dataset.cmd);
+    });
+  });
+  initTouchPad();
+  document.getElementById('saveCfg').addEventListener('click', () => {
+    CFG.token = document.getElementById('cfgToken').value.trim();
+    CFG.chat = document.getElementById('cfgChat').value.trim();
+    CFG.relay = document.getElementById('cfgRelay').value.trim() || 'https://api.telegram.org';
+    saveCfg();
+    applyTheme();
+    toast('Saved');
+  });
+  document.querySelectorAll('.theme-swatch[data-color]').forEach(sw => {
+    if (sw.dataset.color === CFG.accent) sw.classList.add('active');
+    else sw.classList.remove('active');
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('.theme-swatch[data-color]').forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+      CFG.accent = sw.dataset.color;
+      saveCfg();
+      applyTheme();
+    });
+  });
+  document.querySelectorAll('.theme-swatch[data-bg]').forEach(sw => {
+    if (sw.dataset.bg === CFG.bg) sw.classList.add('active');
+    else sw.classList.remove('active');
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('.theme-swatch[data-bg]').forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+      CFG.bg = sw.dataset.bg;
+      CFG.fg = sw.dataset.fg;
+      saveCfg();
+      applyTheme();
+    });
+  });
+  if (window.Telegram && Telegram.WebApp) {
+    Telegram.WebApp.ready();
+    Telegram.WebApp.expand();
+  }
+  updateStreamUI();
+}
+function initTouchPad() {
+  const pad = document.getElementById('touchPad');
+  const dot = document.getElementById('touchDot');
+  let active = false;
+  let lastSend = 0;
+  function getCoords(e) {
+    const rect = pad.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    const x = ((t.clientX - rect.left) / rect.width * 1080).toFixed(0);
+    const y = ((t.clientY - rect.top) / rect.height * 1920).toFixed(0);
+    return {x, y, clientX: t.clientX - rect.left, clientY: t.clientY - rect.top};
+  }
+  function sendTap(x, y, type) {
+    const now = Date.now();
+    if (now - lastSend < 200) return;
+    lastSend = now;
+    sendCommand('/sysop tap ' + type + ' ' + x + ' ' + y);
+  }
+  pad.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    active = true;
+    pad.classList.add('active');
+    const c = getCoords(e);
+    dot.style.display = 'block';
+    dot.style.left = c.clientX + 'px';
+    dot.style.top = c.clientY + 'px';
+    sendTap(c.x, c.y, 'down');
+  }, {passive: false});
+  pad.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    if (!active) return;
+    const c = getCoords(e);
+    dot.style.left = c.clientX + 'px';
+    dot.style.top = c.clientY + 'px';
+    sendTap(c.x, c.y, 'move');
+  }, {passive: false});
+  pad.addEventListener('touchend', function(e) {
+    e.preventDefault();
+    active = false;
+    pad.classList.remove('active');
+    dot.style.display = 'none';
+    const t = e.changedTouches ? e.changedTouches[0] : e;
+    const rect = pad.getBoundingClientRect();
+    const x = ((t.clientX - rect.left) / rect.width * 1080).toFixed(0);
+    const y = ((t.clientY - rect.top) / rect.height * 1920).toFixed(0);
+    sendTap(x, y, 'up');
+  }, {passive: false});
+  pad.addEventListener('mousedown', function(e) {
+    active = true;
+    pad.classList.add('active');
+    const c = getCoords(e);
+    dot.style.display = 'block';
+    dot.style.left = c.clientX + 'px';
+    dot.style.top = c.clientY + 'px';
+    sendTap(c.x, c.y, 'down');
+  });
+  pad.addEventListener('mousemove', function(e) {
+    if (!active) return;
+    const c = getCoords(e);
+    dot.style.left = c.clientX + 'px';
+    dot.style.top = c.clientY + 'px';
+    sendTap(c.x, c.y, 'move');
+  });
+  pad.addEventListener('mouseup', function() {
+    active = false;
+    pad.classList.remove('active');
+    dot.style.display = 'none';
+  });
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+})();
+</script>
+</body>
+</html>
